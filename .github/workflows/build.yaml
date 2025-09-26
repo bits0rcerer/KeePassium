@@ -1,0 +1,47 @@
+name: Build Unsigned IPA
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Create dummy business license file
+        run: |
+          mkdir -p KeePassiumLib/KeePassiumLib/resources/licensing
+          touch KeePassiumLib/KeePassiumLib/resources/licensing/v1-proofs.sha256
+
+      # Build without code signing
+      - name: Build archive (unsigned)
+        run: |
+          xcodebuild -workspace KeePassium.xcworkspace \
+            -scheme "KeePassium Pro" \
+            -sdk iphoneos \
+            -configuration Release \
+            archive -archivePath $RUNNER_TEMP/KeePassium_Pro.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" 
+      
+
+      # # Export unsigned IPA
+      # - name: Export unsigned IPA
+      #   run: |
+      #     mkdir -p $RUNNER_TEMP/output
+      #     xcodebuild -exportArchive \
+      #       -archivePath $RUNNER_TEMP/KeePassium_Pro.xcarchive \
+      #       -exportOptionsPlist exportOptions.plist \
+      #       -exportPath $RUNNER_TEMP/output \
+      #       CODE_SIGNING_ALLOWED=NO
+
+      # Upload unsigned IPA artifact
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          # name: KeePassium_Pro.ipa
+          name: KeePassium_Pro.xcarchive
+          path: ${{ runner.temp }}/*.xcarchive
